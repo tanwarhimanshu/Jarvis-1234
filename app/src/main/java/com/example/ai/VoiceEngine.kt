@@ -7,6 +7,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import java.util.Locale
 
@@ -26,7 +27,6 @@ class VoiceEngine(private val context: Context) {
             if (status == TextToSpeech.SUCCESS) {
                 tts?.language = Locale.getDefault()
                 tts?.setSpeechRate(speakingRate)
-                // Attempt to select an adult male voice if available
                 try {
                     tts?.voices?.firstOrNull { voice ->
                         voice.locale.language == Locale.ENGLISH.language &&
@@ -42,11 +42,28 @@ class VoiceEngine(private val context: Context) {
         }
     }
 
+    fun setLanguage(languagePreference: LanguagePreference) {
+        val locale = when (languagePreference) {
+            LanguagePreference.HINDI, LanguagePreference.HINGLISH -> Locale("hi", "IN")
+            else -> Locale.US
+        }
+        tts?.language = locale
+    }
+
     fun speak(text: String, onDone: (() -> Unit)? = null) {
         if (text.isBlank()) {
             onDone?.invoke()
             return
         }
+        tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {}
+            override fun onDone(utteranceId: String?) {
+                onDone?.invoke()
+            }
+            override fun onError(utteranceId: String?) {
+                onDone?.invoke()
+            }
+        })
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "JarvisUtteranceId")
     }
 
@@ -55,6 +72,7 @@ class VoiceEngine(private val context: Context) {
     }
 
     fun startListening(
+        languagePreference: LanguagePreference,
         onResult: (String) -> Unit,
         onError: (String) -> Unit,
         onReady: (() -> Unit)? = null
@@ -92,11 +110,19 @@ class VoiceEngine(private val context: Context) {
                     })
                 }
 
+                val targetLang = when (languagePreference) {
+                    LanguagePreference.HINDI, LanguagePreference.HINGLISH -> "hi-IN"
+                    else -> "en-US"
+                }
+
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "hi-IN,en-US")
-                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, targetLang)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "$targetLang,en-US")
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                    putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 6000L)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
                 }
                 speechRecognizer?.startListening(intent)
             } else {

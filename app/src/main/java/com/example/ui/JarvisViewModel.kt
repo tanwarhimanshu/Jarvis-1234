@@ -289,6 +289,90 @@ class JarvisViewModel(
         }
     }
 
+    fun sendMessageAndSpeak(promptOverride: String? = null, onResponseReady: (String) -> Unit) {
+        val currentState = _uiState.value
+        if (currentState.isGenerating) return
+
+        val prompt = (promptOverride ?: currentState.inputText).trim()
+        if (prompt.isEmpty()) return
+
+        connectionJob?.cancel()
+
+        val historySnapshot = currentState.messages.filter { !it.isError && !it.isStreaming }
+        val userMessage = ChatMessage(sender = MessageSender.USER, text = prompt)
+        val assistantPlaceholder = ChatMessage(sender = MessageSender.ASSISTANT, text = "", isStreaming = true)
+
+        userRequestedStop = false
+        _uiState.update { state ->
+            state.copy(
+                inputText = if (promptOverride == null) "" else state.inputText,
+                messages = state.messages + userMessage + assistantPlaceholder,
+                activityState = AssistantActivityState.THINKING,
+                lastErrorMessage = null,
+                lastFailedPrompt = null
+            )
+        }
+
+        generationJob = viewModelScope.launch {
+            val accumulated = StringBuilder()
+            try {
+                withTimeout(GENERATION_TIMEOUT_MS) {
+                    aiClient.sendMessageStream(
+                        history = historySnapshot,
+                        userPrompt = prompt,
+                        languagePreference = _uiState.value.languagePreference,
+                        responseStyle = _uiState.value.responseStyle
+                    ).collect { chunk ->
+                        accumulated.append(chunk)
+                        val updatedText = accumulated.toString()
+                        _uiState.update { state ->
+                            state.copy(
+                                activityState = AssistantActivityState.RESPONDING,
+                                messages = state.messages.map { msg ->
+                                    if (msg.id == assistantPlaceholder.id) {
+                                        msg.copy(text = updatedText, isStreaming = true)
+                                    } else {
+                                        msg
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+
+                val finalText = accumulated.toString().trim()
+                if (finalText.isEmpty()) {
+                    handleGenerationFailure(
+                        placeholderId = assistantPlaceholder.id,
+                        prompt = prompt,
+                        errorMessage = "JARVIS received an empty response."
+                    )
+                } else {
+                    _uiState.update { state ->
+                        state.copy(
+                            activityState = AssistantActivityState.IDLE,
+                            messages = state.messages.map { msg ->
+                                if (msg.id == assistantPlaceholder.id) {
+                                    msg.copy(text = finalText, isStreaming = false)
+                                } else {
+                                    msg
+                                }
+                            }
+                        )
+                    }
+                    onResponseReady(finalText)
+                }
+            } catch (e: Exception) {
+                safeLogError("Voice AI message generation failed", e)
+                handleGenerationFailure(
+                    placeholderId = assistantPlaceholder.id,
+                    prompt = prompt,
+                    errorMessage = e.localizedMessage ?: "Failed to generate a response."
+                )
+            }
+        }
+    }
+
     private fun safeLogError(message: String, throwable: Throwable) {
         runCatching { Log.e(TAG, message, throwable) }
     }

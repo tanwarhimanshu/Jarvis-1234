@@ -5,12 +5,6 @@ import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,12 +26,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -51,12 +48,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.example.R
 import com.example.ai.AssistantActivityState
 import com.example.ai.VoiceEngine
 import com.example.service.JarvisVoiceForegroundService
@@ -84,24 +78,34 @@ fun VoiceScreen(
     var isListening by remember { mutableStateOf(false) }
     var isHandsFreeActive by remember { mutableStateOf(false) }
     var speechRate by remember { mutableStateOf(1.0f) }
-    var lastSpokenText by remember { mutableStateOf("Say something or tap the mic to speak to JARVIS.") }
+    var voiceTextInput by remember { mutableStateOf("") }
+    var assistantSpokenStatus by remember { mutableStateOf("Say something or tap the mic to speak with JARVIS.") }
 
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
             isListening = true
+            assistantSpokenStatus = "Listening..."
+            voiceEngine.setLanguage(uiState.languagePreference)
             voiceEngine.startListening(
-                onResult = { result ->
+                languagePreference = uiState.languagePreference,
+                onResult = { recognizedText ->
                     isListening = false
-                    viewModel.sendMessage(promptOverride = result)
-                    voiceEngine.speak(result) {
-                        lastSpokenText = result
-                    }
+                    assistantSpokenStatus = "User: \"$recognizedText\"\nThinking..."
+                    viewModel.sendMessageAndSpeak(
+                        promptOverride = recognizedText,
+                        onResponseReady = { aiResponse ->
+                            assistantSpokenStatus = aiResponse
+                            voiceEngine.speak(aiResponse) {
+                                // Spoken successfully
+                            }
+                        }
+                    )
                 },
                 onError = { err ->
                     isListening = false
-                    lastSpokenText = err
+                    assistantSpokenStatus = err
                 }
             )
         }
@@ -148,7 +152,7 @@ fun VoiceScreen(
                     )
 
                     Text(
-                        text = if (isListening) "Listening for your voice…" else lastSpokenText,
+                        text = if (isListening) "Listening for your voice…" else assistantSpokenStatus,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -181,11 +185,79 @@ fun VoiceScreen(
                                 modifier = Modifier.size(32.dp)
                             )
                         }
+
+                        Button(
+                            onClick = {
+                                voiceEngine.stopSpeaking()
+                                viewModel.stopGeneration()
+                                isListening = false
+                                assistantSpokenStatus = "Speech & generation stopped."
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = JarvisObsidian),
+                            border = BorderStroke(1.dp, JarvisSteelBorder),
+                            shape = CircleShape,
+                            modifier = Modifier.size(56.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Stop,
+                                contentDescription = "Stop speaking",
+                                tint = JarvisNeonRed,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = voiceTextInput,
+                            onValueChange = { voiceTextInput = it },
+                            placeholder = { Text("Type prompt if voice fails...", color = JarvisTextSecondary) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("voice_text_input"),
+                            shape = RoundedCornerShape(16.dp),
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = JarvisCrimson,
+                                unfocusedBorderColor = JarvisSteelBorder,
+                                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                unfocusedTextColor = MaterialTheme.colorScheme.onSurface
+                            )
+                        )
+                        Button(
+                            onClick = {
+                                val prompt = voiceTextInput.trim()
+                                if (prompt.isNotEmpty()) {
+                                    voiceTextInput = ""
+                                    assistantSpokenStatus = "User: \"$prompt\"\nThinking..."
+                                    viewModel.sendMessageAndSpeak(
+                                        promptOverride = prompt,
+                                        onResponseReady = { aiResponse ->
+                                            assistantSpokenStatus = aiResponse
+                                            voiceEngine.speak(aiResponse)
+                                        }
+                                    )
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = JarvisCrimson),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.testTag("voice_send_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Send,
+                                contentDescription = "Send prompt",
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
 
-            // Hands-Free Background Service & Wake Word card
+            // Hands-Free Background Service card
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),

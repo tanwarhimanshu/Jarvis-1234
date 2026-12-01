@@ -67,8 +67,8 @@ class DataStoreSettingsRepository(
                 ?: ResponseStyle.BALANCED
             val storedKey = prefs[Keys.API_KEY].orEmpty()
             val modelName = prefs[Keys.MODEL_NAME]?.ifBlank { "gemini-2.5-flash" } ?: "gemini-2.5-flash"
-            val githubOwner = prefs[Keys.GITHUB_OWNER].orEmpty()
-            val githubRepo = prefs[Keys.GITHUB_REPO].orEmpty()
+            val githubOwner = prefs[Keys.GITHUB_OWNER]?.ifBlank { "tanwarhimanshu" } ?: "tanwarhimanshu"
+            val githubRepo = prefs[Keys.GITHUB_REPO]?.ifBlank { "jarvis-1234" } ?: "jarvis-1234"
 
             JarvisUserSettings(
                 languagePreference = language,
