@@ -1,0 +1,6 @@
+{
+  "name": "Jarvis AI",
+  "description": "Personal Android AI assistant with natural Hindi, English, and Hinglish conversation powered by Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

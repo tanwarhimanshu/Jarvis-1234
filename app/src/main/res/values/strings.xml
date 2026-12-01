@@ -1,0 +1,75 @@
+<resources>
+    <string name="app_name">Jarvis AI</string>
+    <string name="brand_wordmark">JARVIS</string>
+    <string name="brand_subtitle">PERSONAL AI ASSISTANT · PHASE 1</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Core</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Connection States -->
+    <string name="connection_connected">Connected</string>
+    <string name="connection_connecting">Connecting…</string>
+    <string name="connection_failed">Connection failed</string>
+    <string name="connection_retry">Retry</string>
+    <string name="connection_test">Test AI Connection</string>
+    <string name="connection_verified_latency">Verified · %1$d ms</string>
+
+    <!-- Activity States -->
+    <string name="status_idle">Ready for instructions</string>
+    <string name="status_thinking">Thinking…</string>
+    <string name="status_responding">Responding…</string>
+    <string name="status_error">Attention required</string>
+
+    <!-- Home Screen -->
+    <string name="home_open_chat">Open AI Chat</string>
+    <string name="home_continue_chat">Continue Conversation</string>
+    <string name="home_quick_starters">Quick Starters</string>
+    <string name="home_language_mode">Response Language</string>
+    <string name="home_recent_session">Current Session</string>
+    <string name="home_roadmap_title">Development Roadmap</string>
+    <string name="home_roadmap_subtitle">Phase 1 active · Building incrementally</string>
+    <string name="home_messages_count">%1$d messages in session</string>
+
+    <!-- Chat Screen -->
+    <string name="chat_title">AI Chat</string>
+    <string name="chat_input_placeholder">Message JARVIS (English, हिन्दी, Hinglish)…</string>
+    <string name="chat_send_cd">Send message</string>
+    <string name="chat_stop_cd">Stop response generation</string>
+    <string name="chat_clear_cd">Clear conversation</string>
+    <string name="chat_copy_cd">Copy message</string>
+    <string name="chat_copied_toast">Copied to clipboard</string>
+    <string name="chat_empty_title">Start a Conversation</string>
+    <string name="chat_empty_subtitle">Ask questions, solve math, summarize notes, or translate naturally in English, हिन्दी, or Hinglish.</string>
+    <string name="chat_clear_dialog_title">Clear conversation?</string>
+    <string name="chat_clear_dialog_body">This clears the current Phase 1 session history from memory.</string>
+    <string name="chat_clear_confirm">Clear</string>
+    <string name="chat_cancel">Cancel</string>
+    <string name="chat_retry">Retry</string>
+    <string name="chat_dismiss">Dismiss</string>
+    <string name="chat_you_label">YOU</string>
+    <string name="chat_jarvis_label">JARVIS</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_ai_engine_title">AI Engine &amp; Diagnostics</string>
+    <string name="settings_model_label">Model</string>
+    <string name="settings_transport_label">Transport</string>
+    <string name="settings_transport_value">Firebase AI Logic (Free Tier)</string>
+    <string name="settings_security_label">Security</string>
+    <string name="settings_security_value">App Check · No API key in APK</string>
+    <string name="settings_language_title">Language Preference</string>
+    <string name="settings_style_title">Response Style</string>
+    <string name="settings_device_title">Device &amp; Privacy</string>
+    <string name="settings_device_model">Device</string>
+    <string name="settings_android_version">Android Version</string>
+    <string name="settings_permissions_label">Active Permissions</string>
+    <string name="settings_permissions_value">Internet &amp; Network State only (Phase 1)</string>
+    <string name="settings_privacy_note">Phase 1 stores preferences locally via DataStore. Conversation history stays in memory for this session and is not sent to any third-party analytics. Microphone and camera permissions are not requested until later phases.</string>
+
+    <!-- Accessibility -->
+    <string name="cd_jarvis_core">JARVIS AI core status indicator</string>
+    <string name="cd_connection_status">AI connection status</string>
+    <string name="cd_jarvis_emblem">JARVIS emblem</string>
+</resources>
